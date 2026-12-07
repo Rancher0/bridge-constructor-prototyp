@@ -122,3 +122,21 @@ body.testing #speedBox{display:flex}
 @media (orientation:landscape) and (max-height:520px){#speedBox{bottom:6px;right:6px;padding:3px 4px}#speedBox button{min-width:34px;height:30px;font-size:13px}}
 @media (max-width:560px){#speedBox{bottom:auto;top:8px;right:50%;transform:translateX(50%)}#speedBox button{min-width:36px;height:34px}}
 body.testing #toast{bottom:62px}
+
+#loupe{position:absolute;display:none;width:150px;height:150px;border-radius:50%;pointer-events:none;z-index:6;box-shadow:0 0 0 3px #fff,0 0 0 5px #0b1a2a88,0 10px 26px #000a}
+#loupe .cx,#loupe .cy{position:absolute;background:#fff;box-shadow:0 0 2px #000}
+#loupe .cx{left:50%;top:calc(50% - 16px);width:2px;height:32px;margin-left:-1px}
+#loupe .cy{top:50%;left:calc(50% - 16px);height:2px;width:32px;margin-top:-1px}
+#loupeTxt{position:absolute;left:50%;top:100%;transform:translate(-50%,8px);background:#08131fe6;border:1px solid #ffffff2a;padding:3px 9px;border-radius:9px;font-size:12px;font-weight:700;white-space:nowrap}
+#loupeTxt:empty{display:none}
+#loupeTxt.bad{color:#ff9b8a}
+#setPanel{position:absolute;right:10px;top:60px;display:none;flex-direction:column;gap:9px;background:#08131fe8;border:1px solid #ffffff22;border-radius:14px;padding:12px 14px;font-size:13px;z-index:9;max-width:260px}
+#setPanel.show{display:flex}
+#setPanel label{display:flex;gap:8px;align-items:center}
+#setPanel label:not(.chk){flex-direction:column;align-items:stretch;gap:3px}
+#setPanel input[type=checkbox]{width:22px;height:22px;accent-color:#60a5fa}
+#setPanel select{font:inherit;padding:7px;border-radius:9px;background:#1d3550;color:#fff;border:1px solid #ffffff33}
+#setPanel small{opacity:.7;line-height:1.35}
+.btn.dim{opacity:.55}
+@media (max-height:500px){#setPanel{top:46px}}
+@media (pointer:coarse){#gMat .btn.sel{transform:translateY(-2px);box-shadow:0 0 0 2px #facc15,0 6px 14px #0008}}

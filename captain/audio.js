@@ -38,7 +38,15 @@ export function sfx(name, p={}){
     case 'snap': tone(t,'sawtooth',900,90,0.35,0.25); noise(t,0.06,'highpass',2500,1,0.5); break;
     case 'win': [523,659,784,1047].forEach((f,i)=>tone(t+i*0.12,'triangle',f,null,0.35,0.22)); break;
     case 'fail': [392,330,262,196].forEach((f,i)=>tone(t+i*0.14,'triangle',f,null,0.3,0.2)); noise(t+0.5,0.5,'lowpass',300,0.7,0.4); break;
-    case 'splash': noise(t,0.7,'lowpass',900,0.8,0.6); break;
+    case 'splash': noise(t,0.9,'lowpass',900,0.8,0.8); noise(t+0.05,0.5,'bandpass',2200,1.5,0.35); for(let i=0;i<8;i++) tone(t+0.25+Math.random()*1.2,'sine',300+Math.random()*500,800+Math.random()*600,0.06,0.05); break;
+    case 'explode': noise(t,1.6,'lowpass',420,0.7,1.0); noise(t,0.35,'bandpass',1600,0.8,0.7); tone(t,'sine',90,28,0.9,0.6); for(let i=0;i<10;i++) noise(t+0.2+Math.random()*1.2,0.05,'highpass',2500,1,0.25); break;
+    case 'groan': { const lv = Math.min(1.1, p.level||0.6), o=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain();
+      o.type = p.metal ? 'triangle' : 'sawtooth'; f.type='bandpass'; f.frequency.value = p.metal ? 900 : 260; f.Q.value = p.metal ? 9 : 4;
+      const base = p.metal ? 180 + Math.random()*120 : 48 + Math.random()*30; o.frequency.setValueAtTime(base, t);
+      for (let i=1;i<8;i++) o.frequency.linearRampToValueAtTime(base*(0.75 + Math.random()*0.5), t + i*0.07);
+      env(g, t, 0.06, 0.05 + 0.2*lv*lv, 0.5 + 0.3*lv); o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t+1.0);
+      if (p.metal && lv > 0.8) [2150,3170].forEach(fq=>tone(t+0.05,'sine',fq,fq*0.97,0.5,0.03*lv));
+      if (!p.metal && lv > 0.75) for(let i=0;i<4;i++) noise(t+Math.random()*0.4,0.025,'highpass',3200,1,0.12*lv); break; }
   }
 }
 export function engine(on, speed=0, heavy=false){

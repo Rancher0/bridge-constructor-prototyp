@@ -128,6 +128,21 @@ export function createSim(L, design, vehType){
   S.veh = makeVehicle(world, vehType, L.startX ?? (L.gapL-170), L.roadY-4);
   S.flagX = L.flagX ?? (L.gapR + 150);
   Events.on(engine, 'beforeSolve', ()=>solveTruss(S));
+  // harter Aufprall des abgestürzten Fahrzeugs auf Fels/Pfeiler -> Explosion
+  const vparts = new Set([S.veh.body, ...S.veh.wheels]);
+  Events.on(engine, 'collisionStart', ev=>{
+    if (S.fate || S.t < 1) return;
+    for (const p of ev.pairs){
+      const a = p.bodyA, b = p.bodyB, v = vparts.has(a) ? a : vparts.has(b) ? b : null, o = v===a ? b : a;
+      if (!v || o.label!=='terrain') continue;
+      const vb = S.veh.body, sp = Math.hypot(vb.velocity.x, vb.velocity.y);
+      if (vb.position.y > L.roadY + 40 && sp > 1.6){ S.fate = 'explode'; S.fateT = S.t; S.events.push({type:'explode', x:vb.position.x, y:vb.position.y, speed:sp});
+        for (const q of vparts) Body.setVelocity(q, {x:q.velocity.x*0.3 + (Math.random()-0.5)*1.5, y:-2.2 - Math.random()*1.2});
+        Body.setAngularVelocity(vb, (Math.random()-0.5)*0.12);
+        if (!S.result || !S.result.win) S.result = {win:false, reason:'Das Fahrzeug ist auf die Felsen gestürzt und explodiert.', t:S.t, fate:'explode'};
+        return; }
+    }
+  });
   return S;
 }
 
@@ -246,6 +261,7 @@ export function stepFrame(S){
       for (const wh of v.wheels) Body.setAngularVelocity(wh, wh.angularVelocity + (v.spec.speed*v.motor - wh.angularVelocity)*0.2);
     }
     Engine.update(e, DT);
+    waterStep(S);
   }
   S.t += 1/60;
   let mr = 0;
@@ -282,16 +298,37 @@ export function stepFrame(S){
   if (!S.result){
     const vb = S.veh.body;
     const ang = Math.abs(((vb.angle + Math.PI) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI) - Math.PI);
-    S.tipT = ang > 1.25 ? S.tipT + 1/60 : 0;
+    const falling = vb.position.y > L.roadY + 30 && vb.velocity.y > 0.5;   // im freien Fall: auf Wasser/Fels warten
+    S.tipT = ang > 1.25 && !falling ? S.tipT + 1/60 : (falling ? S.tipT : 0);
     S.stuckT = (S.t > 3 && Math.abs(vb.velocity.x) < 0.08) ? (S.stuckT||0) + 1/60 : 0;
     if (vb.position.x > S.flagX) S.result = {win:true, t:S.t};
-    else if (vb.position.y > Math.min(L.roadY + 260, (L.floorY||660) - 50)) S.result = {win:false, reason:'Das Fahrzeug ist in die Schlucht gestürzt.', t:S.t};
+    else if (vb.position.y > L.roadY + 420) S.result = {win:false, reason:'Das Fahrzeug ist in die Schlucht gestürzt.', t:S.t};
     else if (S.tipT > 0.6) S.result = {win:false, reason:'Das Fahrzeug ist umgekippt.', t:S.t};
     else if (S.stuckT > 5) S.result = {win:false, reason:'Das Fahrzeug steckt in der stark durchgebogenen Fahrbahn fest.', t:S.t};
     else if (S.t > 40) S.result = {win:false, reason:'Zeit abgelaufen – das Fahrzeug kommt nicht ans Ziel.', t:S.t};
   }
 }
 
+// Wasser: Eintauchen -> Motor aus, Spritzer, langsames Kippen und Versinken
+function waterStep(S){
+  const L = S.L, wy = L.floorY || 660, v = S.veh, vb = v.body, sp = v.spec;
+  if (!S.inWater){
+    let bottom = vb.position.y + sp.h*0.5;
+    for (const w of v.wheels) bottom = Math.max(bottom, w.position.y + sp.r);
+    if (bottom < wy - 2) return;
+    S.inWater = true; S.sinkT = 0; S.sinkDir = vb.velocity.x >= 0 ? 1 : -1;
+    S.events.push({type:'splash', x:vb.position.x, y:wy, speed:Math.hypot(vb.velocity.x, vb.velocity.y), w:sp.w});
+    for (const q of [vb, ...v.wheels]){ q.collisionFilter.mask = 0; Body.setVelocity(q, {x:q.velocity.x*0.35, y:q.velocity.y*0.3}); }
+    if (!S.fate){ S.fate = 'sink'; S.fateT = S.t;
+      if (!S.result || !S.result.win) S.result = {win:false, reason:'Das Fahrzeug ist ins Wasser gestürzt und versinkt.', t:S.t, fate:'sink'}; }
+  }
+  S.sinkT += DT/1000;
+  const deep = vb.position.y - wy;
+  if (deep > 150){ for (const q of [vb, ...v.wheels]) Body.setVelocity(q, {x:0, y:0}); return; }
+  // Auftrieb + starke Wasserdämpfung: sinkt langsam, kippt mit der Fahrtrichtung nach vorn
+  for (const q of [vb, ...v.wheels]){ q.force.y -= q.mass*GS*(deep < 20 ? 0.75 : 0.88); Body.setVelocity(q, {x:q.velocity.x*0.97, y:q.velocity.y*0.96}); }
+  Body.setAngularVelocity(vb, vb.angularVelocity*0.96 + 0.00045*S.sinkDir*(Math.abs(vb.angle) < 1.1 ? 1 : 0));
+}
 export function addDebrisBody(S, x, y, len, thick, ang, vx, vy, va){
   const b = Bodies.rectangle(x, y, Math.max(4,len), thick, {collisionFilter:{category:CAT.R, mask:CAT.T}, friction:0.8, restitution:0.2, frictionAir:0.01});
   Body.setAngle(b, ang); Body.setVelocity(b, {x:vx, y:vy}); Body.setAngularVelocity(b, va);

@@ -4,6 +4,7 @@
     <div id="budget"><div class="row"><span>Kosten / Budget</span><span><b id="costTxt">0 €</b> / <span id="budgetTxt">0 €</span></span></div><div class="bar"><div class="fill" id="budgetFill"></div></div></div>
     <span class="pill" id="modeTag">BAUEN</span>
     <button class="iconbtn" id="bCam" title="Kamerawinkel">🎥</button>
+    <button class="iconbtn" id="bSet" title="Einstellungen">⚙️</button>
     <button class="iconbtn" id="bSound" title="Ton an/aus">🔊</button>
   </header>
   <main id="stage">
@@ -15,6 +16,13 @@
     <div id="windBox"><span class="wi">💨</span><div><b id="windTxt">Wind</b><div class="wbar"><i id="windFill"></i></div></div><span id="windArrow">⟵</span></div>
     <div id="pctLayer"></div>
     <div id="speedBox"><span class="ti" title="Zeitlupe">⏱</span><button data-ts="1">1×</button><button data-ts="0.5">½×</button><button data-ts="0.25">¼×</button><button data-ts="0.1">⅒×</button><button id="bPct" title="Belastung aller Bauteile in Prozent anzeigen">%</button></div>
+    <div id="loupe"><i class="cx"></i><i class="cy"></i><span id="loupeTxt"></span></div>
+    <div id="setPanel"><b>Einstellungen</b>
+      <label class="chk"><input type="checkbox" id="setLoupe"> 🔍 Lupe beim Bauen</label>
+      <label class="chk"><input type="checkbox" id="setHaptic"> 📳 Vibration (Haptik)</label>
+      <label>Grafikqualität <select id="setQuality"><option value="auto">Automatisch</option><option value="hoch">Hoch</option><option value="mittel">Mittel</option><option value="niedrig">Niedrig</option></select></label>
+      <small>Tipps: Doppeltippen = Ansicht einpassen · lange auf einen Balken drücken = löschen</small>
+    </div>
     <div id="camPanel"><label>Drehen <input type="range" id="camYaw" min="-45" max="45" step="1" value="-9"></label><label>Neigen <input type="range" id="camPitch" min="0" max="40" step="1" value="6"></label><button class="btn mini" id="camReset">Standard</button></div>
   </main>
   <nav id="toolbar">
@@ -31,7 +39,8 @@
     <div class="sep"></div>
     <div class="group" id="gEdit">
       <button class="btn" data-tool="delete" title="Löschen"><span class="ic">✂️</span>Löschen</button>
-      <button class="btn" id="bUndo" title="Rückgängig"><span class="ic">↶</span>Zurück</button>
+      <button class="btn" id="bUndo" title="Rückgängig (Strg+Z)"><span class="ic">↶</span>Zurück</button>
+      <button class="btn" id="bRedo" title="Wiederholen (Strg+Y)"><span class="ic">↷</span>Vor</button>
       <button class="btn warn" id="bReset" title="Alles löschen"><span class="ic">🗑️</span>Alles</button>
       <button class="btn" id="bVeh" title="Fahrzeug"><span class="ic" id="vehIc">🚗</span><span id="vehTxt">Auto</span></button>
     </div>
